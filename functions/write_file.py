@@ -1,4 +1,23 @@
 import os
+from google.genai import types
+
+schema_write_file = types.FunctionDeclaration(
+    name="write_file",
+    description="Overwrites <contents> into the specified file and gives the character length of the written contents",
+    parameters=types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "file_path": types.Schema(
+                type=types.Type.STRING,
+                description="The relative path of the file the function writes to.",
+            ),
+            "content": types.Schema(
+                type=types.Type.STRING,
+                description="The specific string the function is overwriting the file with"
+            )
+        },
+    ),
+)
 
 def write_file(working_directory, file_path, content):
     abs_working_dir = os.path.abspath(os.path.expanduser(working_directory))

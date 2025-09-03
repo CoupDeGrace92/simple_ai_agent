@@ -3,9 +3,15 @@ import os
 import json
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
 import token_toolkit
 import argparse
 from google.genai import types
+from functions.get_files_info import schema_get_files_info
+from functions.get_file_contents import schema_get_file_content
+from functions.run_python_file import schema_run_python_file
+from functions.write_file import schema_write_file
+from config import SYSTEM_PROMPT
 
 
 def __main__():
@@ -25,7 +31,26 @@ def __main__():
     messages = [
         types.Content(role='user', parts=[types.Part(text=args.ai_input)])
     ]
-    ai_answer = client.models.generate_content(model = 'gemini-2.0-flash-001', contents = messages)
+
+    available_functions = types.Tool(
+    function_declarations=[
+        schema_get_files_info,
+        schema_get_file_content,
+        schema_run_python_file,
+        schema_write_file
+        ]
+    )
+
+    ai_answer = client.models.generate_content(
+        model = 'gemini-2.0-flash-001', 
+        contents = messages,
+        config=types.GenerateContentConfig(tools=[available_functions], system_instruction=SYSTEM_PROMPT),
+        )
+    
+    for function_call_part in ai_answer.function_calls:
+        print(f'Calling function: {function_call_part.name}({function_call_part.args})')
+
+
     print(ai_answer.text)
     prompt_tokens = ai_answer.usage_metadata.prompt_token_count
     candidate_tokens = ai_answer.usage_metadata.candidates_token_count
